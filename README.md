@@ -1,169 +1,125 @@
 # RSI Harness
 
-Self-managed GGUF sandboxed agent harness for Recursive Self-Improvement (RSI).
+Self-managed GGUF sandboxed agent harness for Recursive Self-Improvement (RSI) on Linux.
 
-Phase 1 provides an isolated filesystem sandbox and a Terminal User Interface (TUI) where a local `.gguf` model can inspect, create, edit, and delete files strictly inside the folder where the harness is opened, without code execution or access outside the sandbox.
+Phase 1 gives a local `.gguf` model an isolated file sandbox and a Terminal User Interface (TUI) so it can read, create, edit, and delete files strictly inside the folder where you open it, without running code or seeing anything outside that folder.
 
-See [rsi.md](rsi.md) for the full design specification and Phase 2 roadmap (weight editing and evaluation loops).
-
----
-
-## Key Features (Phase 1)
-
-- **Self-Managed GGUF Runtime**: Automatically discovers and loads the single `.gguf` model inside `<workspace>/model/` using `llama-cpp-python` (no external model server required).
-- **Strict Sandbox Jail**: All file operations are jailed to the workspace folder where `rsi-harness` is opened (or `--sandbox <dir>`). Absolute paths, `../` traversals, and symlinks pointing outside the sandbox are blocked.
-- **Model Protection**: The `model/` directory is hidden from directory listings and blocked from all AI file tools (`list_dir`, `read_file`, `write_file`, `edit_file`, `delete_file`) so the model cannot overwrite or corrupt its own `.gguf` file.
-- **File-Only Toolset**: The AI can read, write, edit, list, and delete files, but cannot execute shell commands or compiled/interpreted code.
-- **Small-Model Friendly Tool Parsing**: Supports both native OpenAI-style `tool_calls` and fallback `<tool_call>{...}</tool_call>` / fenced JSON blocks for small `.gguf` models.
-- **Interactive TUI + One-Shot CLI**: Defaults to a `textual` TUI with a live file tree and chat/tool log, or runs headless via `--task "..."`.
+See [rsi.md](rsi.md) for the full design spec and Phase 2 roadmap (weight editing and evaluation loops).
 
 ---
 
-## Requirements
+## Folder Layout
 
-- Linux / macOS (tested on Linux)
-- Python 3.11+
-- `uv` (recommended) or `pip`
-- A local `.gguf` model file (for example, a small Qwen or Llama GGUF quantized model)
+You have one folder `<folder-name>` where you want to work. Inside `<folder-name>`, clone `RSI`, and manually create `RSI/model/` with **one** `.gguf` model file inside it:
+
+```text
+<folder-name>/
+  RSI/
+    model/
+      your-model.gguf
+```
+
+- The AI works inside `<folder-name>/` and cannot see or touch anything outside `<folder-name>/`.
+- `RSI/model/` is hidden and protected from all AI file tools so the model cannot delete or corrupt its own `.gguf` file.
 
 ---
 
-## Installation
+## Setup (Linux)
 
-1. Clone the repository and create a virtual environment:
+1. Go into your folder and clone the repo:
 
 ```bash
+cd <folder-name>
 git clone https://github.com/Chintanpatel24/RSI.git
+```
+
+2. Create the `model/` folder inside `RSI/` and put your single `.gguf` file in it:
+
+```bash
+mkdir -p RSI/model
+cp /path/to/your-model.gguf RSI/model/
+```
+
+3. Install dependencies inside `RSI/`:
+
+```bash
 cd RSI
 uv venv
 uv pip install -e ".[dev]"
 ```
 
-2. If `llama-cpp-python` takes too long to compile from source, install the prebuilt CPU wheel:
+If `llama-cpp-python` takes too long to compile from source, install the prebuilt CPU wheel:
 
 ```bash
 uv pip install "llama-cpp-python>=0.3.0" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ```
 
-3. Verify the installation:
+4. Go back to `<folder-name>` (where you want the AI to work):
 
 ```bash
-.venv/bin/rsi-harness --help
+cd ..
 ```
 
 ---
 
-## Workspace Setup
+## How to Run
 
-Create any workspace folder (for example `rsi/`), create a `model/` subfolder inside it, and place **exactly one** `.gguf` file inside `model/`:
-
-```text
-rsi/
-  model/
-    your-small-model.gguf
-```
-
-Notes:
-- If `model/` is missing, empty, or contains more than one `.gguf` file, `rsi-harness` exits with a clear error (unless you pass `--model /path/to/file.gguf` explicitly).
-- Everything else inside `rsi/` is visible and editable by the AI. Nothing outside `rsi/` can be seen or modified.
-
----
-
-## Usage
-
-### 1. Interactive TUI (Default)
-
-Move into your workspace folder (`rsi/`) and start the harness:
+From inside `<folder-name>/`, launch the TUI:
 
 ```bash
-cd /path/to/rsi
-/path/to/RSI/.venv/bin/rsi-harness
+./RSI/.venv/bin/rsi-harness
 ```
 
-Or pass `--sandbox` from anywhere:
+What happens:
+1. It automatically finds the `.gguf` file inside `RSI/model/` and loads it.
+2. It jails the AI strictly to `<folder-name>/`.
+3. It opens the TUI:
+   - **Left pane**: live file tree of `<folder-name>/` (`Ctrl+R` to refresh, `Ctrl+C` to quit).
+   - **Right pane**: chat and tool log (`-> tool:` and `<- result:`) with the prompt box at the bottom.
 
-```bash
-/path/to/RSI/.venv/bin/rsi-harness --sandbox /path/to/rsi
-```
-
-Inside the TUI:
-- **Left Pane**: Live sandbox file tree (`model/`, `.git/`, `.venv/`, and `__pycache__/` are hidden). Refreshes automatically whenever the AI writes, edits, or deletes a file.
-- **Right Pane**: Chat and tool execution log (`-> tool:` and `<- result:`) plus the prompt input bar at the bottom.
-- **Keybindings**:
-  - `Ctrl+R`: Manually refresh the file tree.
-  - `Ctrl+C`: Quit the TUI.
-
-Example prompt to test in the TUI:
+Example prompt to type in the TUI:
 ```text
 Create 4 different C++ class programs as .cpp files in this folder.
 ```
-The model will create the 4 `.cpp` files inside `rsi/`, and they will appear immediately in the left file tree without being executed.
+The model will create the 4 `.cpp` files inside `<folder-name>/` and they will appear in the file tree, without executing them.
 
-### 2. One-Shot CLI Mode
+### One-Shot CLI Mode
 
-Run a single instruction without opening the TUI using `--task`:
+To run a single prompt without the TUI:
 
 ```bash
-/path/to/RSI/.venv/bin/rsi-harness --sandbox ./rsi --task "Create hello.cpp with a Hello class, then read it back."
+./RSI/.venv/bin/rsi-harness --task "Create hello.cpp with a Hello class, then read it back."
 ```
 
-### 3. CLI Options Reference
+### CLI Options
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--sandbox DIR` | `.` (current directory) | Root directory for the sandbox jail. |
-| `--model PATH` | `<sandbox>/model/*.gguf` | Explicit path to a `.gguf` file (overrides `model/` auto-discovery). |
-| `--task "..."` | `None` | Run a single prompt in CLI mode instead of launching the TUI. |
-| `--max-turns N` | `15` | Maximum tool-call iterations allowed per user prompt. |
-| `--ctx N` | `4096` | Context window size (`n_ctx`) passed to `llama.cpp`. |
-| `--threads N` | `None` (`llama.cpp` default) | Number of CPU threads to use for inference. |
+| `--sandbox DIR` | `.` (current folder) | Folder where the AI is jailed. |
+| `--model PATH` | `RSI/model/*.gguf` | Explicit `.gguf` file path (optional). |
+| `--task "..."` | `None` | Run one prompt in the terminal instead of the TUI. |
+| `--max-turns N` | `15` | Max tool-call steps per prompt. |
+| `--ctx N` | `4096` | Context window size for `llama.cpp`. |
+| `--threads N` | `None` | CPU thread count for `llama.cpp`. |
 
 ---
 
 ## Available Sandbox Tools (Phase 1)
 
-The agent has access to five filesystem tools, all constrained to `--sandbox`:
+- `list_dir(path=".")`
+- `read_file(path, start_line=None, end_line=None)`
+- `write_file(path, content)`
+- `edit_file(path, old_text, new_text)`
+- `delete_file(path)`
 
-- `list_dir(path=".")`: List files and subdirectories (excludes `model/`).
-- `read_file(path, start_line=None, end_line=None)`: Read UTF-8 text files, optionally by 1-based line range.
-- `write_file(path, content)`: Create or overwrite a file (creates parent directories inside the sandbox).
-- `edit_file(path, old_text, new_text)`: Replace a unique exact substring in an existing file.
-- `delete_file(path)`: Delete a file inside the sandbox.
-
----
-
-## Project Structure
-
-```text
-RSI/
-  pyproject.toml            # Package metadata, dependencies, and rsi-harness entrypoint
-  rsi.md                    # Design spec and Phase 2 roadmap
-  README.md                 # Documentation and usage guide
-  src/rsi_harness/
-    sandbox.py              # Path-jailed SandboxFS and model/ protection
-    tools.py                # Tool schemas, structured/fallback parsing, and execution
-    model.py                # .gguf discovery, LlamaCppGGUFBackend, and MockBackend
-    agent.py                # Multi-turn HarnessAgent loop and event emitter
-    tui.py                  # Textual TUI app (file tree + chat/tool log)
-    cli.py                  # argparse CLI entrypoint (rsi-harness)
-  tests/
-    test_sandbox.py         # Sandbox jail, symlink escape, and model/ protection tests
-    test_tools.py           # Structured and fallback tool-call parsing tests
-    test_agent.py           # Model discovery and multi-turn agent tests
-```
+Shell and code execution are disabled in Phase 1.
 
 ---
 
 ## Running Tests
 
+From inside `RSI/`:
+
 ```bash
 .venv/bin/pytest -v
 ```
-
----
-
-## Troubleshooting
-
-- **`No model/ directory found` or `No .gguf file found`**: Make sure you are running `rsi-harness` inside a folder that has a `model/` subdirectory with one `.gguf` file, or pass `--sandbox /path/to/rsi` or `--model /path/to/file.gguf`.
-- **`llama-cpp-python is not installed`**: Install `llama-cpp-python` inside `.venv` (see Installation).
-- **Model outputs plain text instead of editing files**: Very small `.gguf` models occasionally ignore tool schemas. The harness already includes a `<tool_call>` JSON fallback parser in the system prompt, and increasing `--ctx` (e.g. `--ctx 8192`) or using an instruct-tuned `.gguf` model improves tool-call reliability.

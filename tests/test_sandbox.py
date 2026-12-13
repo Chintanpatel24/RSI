@@ -62,6 +62,20 @@ def test_hides_and_protects_model_directory(tmp_path: Path) -> None:
         fs.delete_file("model/qwen.gguf")
 
 
+def test_hides_and_protects_rsi_model_directory(tmp_path: Path) -> None:
+    rsi_model = tmp_path / "RSI" / "model"
+    rsi_model.mkdir(parents=True)
+    (rsi_model / "qwen.gguf").write_bytes(b"GGUF")
+    (tmp_path / "RSI" / "README.md").write_text("hi", encoding="utf-8")
+
+    fs = SandboxFS(tmp_path)
+    assert fs.list_dir("RSI") == ["README.md"]
+    with pytest.raises(SandboxProtectedError):
+        fs.read_file("RSI/model/qwen.gguf")
+    with pytest.raises(SandboxProtectedError):
+        fs.write_file("RSI/model/hack.txt", "x")
+
+
 def test_edit_file_errors(tmp_path: Path) -> None:
     fs = SandboxFS(tmp_path)
     fs.write_file("a.txt", "dup\ndup\n")
