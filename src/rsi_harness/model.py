@@ -28,7 +28,10 @@ def discover_gguf_model(
             raise ModelDiscoveryError(f"Expected a .gguf file, got: {model_path.name}")
         return model_path
 
-    search_dirs: list[Path] = [sandbox_root.resolve() / "model"]
+    search_dirs: list[Path] = [
+        sandbox_root.resolve() / "model",
+        sandbox_root.resolve() / "RSI" / "model",
+    ]
     fallback_repo = (repo_root or REPO_ROOT).resolve() / "model"
     if fallback_repo not in search_dirs:
         search_dirs.append(fallback_repo)
