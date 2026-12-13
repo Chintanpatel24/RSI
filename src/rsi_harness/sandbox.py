@@ -41,9 +41,12 @@ class SandboxFS:
         if not allow_root and relative == Path("."):
             raise SandboxError("Operation requires a file or subdirectory path, not '.'")
 
-        if relative.parts and relative.parts[0] in self.PROTECTED_DIRS:
+        if relative.parts and (
+            relative.parts[0] in self.PROTECTED_DIRS
+            or (len(relative.parts) >= 2 and relative.parts[0] == "RSI" and relative.parts[1] in self.PROTECTED_DIRS)
+        ):
             raise SandboxProtectedError(
-                f"Access to protected directory '{relative.parts[0]}/' is not allowed"
+                "Access to protected directory 'model/' is not allowed"
             )
 
         return candidate
@@ -55,9 +58,9 @@ class SandboxFS:
             raise SandboxError(f"Not a directory: {path}")
 
         entries: list[str] = []
-        is_root = target == self.root
+        hide_model = target == self.root or target == (self.root / "RSI")
         for item in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
-            if is_root and item.name in self.PROTECTED_DIRS:
+            if hide_model and item.name in self.PROTECTED_DIRS:
                 continue
             # Also skip symlinks that point outside the sandbox
             try:

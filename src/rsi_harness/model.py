@@ -10,8 +10,16 @@ class ModelDiscoveryError(Exception):
     """Raised when a .gguf model cannot be uniquely discovered."""
 
 
-def discover_gguf_model(sandbox_root: Path, explicit_model: Path | None = None) -> Path:
-    """Locate the .gguf model either from --model or inside <sandbox_root>/model/."""
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def discover_gguf_model(
+    sandbox_root: Path,
+    explicit_model: Path | None = None,
+    *,
+    repo_root: Path | None = None,
+) -> Path:
+    """Locate the single .gguf model from --model, <sandbox>/model/, or <RSI>/model/."""
     if explicit_model is not None:
         model_path = explicit_model.expanduser().resolve()
         if not model_path.is_file():
@@ -20,11 +28,15 @@ def discover_gguf_model(sandbox_root: Path, explicit_model: Path | None = None) 
             raise ModelDiscoveryError(f"Expected a .gguf file, got: {model_path.name}")
         return model_path
 
-    model_dir = sandbox_root.resolve() / "model"
-    if not model_dir.is_dir():
+    search_dirs: list[Path] = [sandbox_root.resolve() / "model"]
+    fallback_repo = (repo_root or REPO_ROOT).resolve() / "model"
+    if fallback_repo not in search_dirs:
+        search_dirs.append(fallback_repo)
+
+    model_dir = next((d for d in search_dirs if d.is_dir()), None)
+    if model_dir is None:
         raise ModelDiscoveryError(
-            f"No model/ directory found in {sandbox_root}. "
-            "Create a model/ folder with one .gguf file or pass --model."
+            "No model/ directory found. Create RSI/model/ with one .gguf file inside, or pass --model."
         )
 
     candidates = sorted(p for p in model_dir.iterdir() if p.is_file() and p.suffix.lower() == ".gguf")
