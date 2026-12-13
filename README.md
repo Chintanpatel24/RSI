@@ -24,9 +24,9 @@ You have one folder `<folder-name>` where you want to work. Inside `<folder-name
 
 ---
 
-## Quick Start with Docker (Recommended - No Local Setup)
+## Quick Start with Docker or Podman (Recommended - No Local Setup)
 
-Build the Docker image once, then run it from any `<folder-name>/` without setting up Python or dependencies again.
+Build the container image once, then run it from any `<folder-name>/` without setting up Python or dependencies again.
 
 1. Go into your folder and clone the repo:
 
@@ -42,22 +42,38 @@ mkdir -p RSI/model
 cp /path/to/your-model.gguf RSI/model/
 ```
 
-3. Build the Docker image (one-time):
+3. Build the image (one-time):
 
+With Docker:
 ```bash
 docker build -t rsi-harness ./RSI
 ```
 
+With Podman:
+```bash
+podman build -t rsi-harness ./RSI
+```
+
 4. Run the TUI from `<folder-name>/`:
 
+With Docker:
 ```bash
 docker run -it --rm -v "$PWD:/workspace" rsi-harness
 ```
 
-To run a one-shot task with Docker:
+With Podman (`--userns=keep-id` keeps your host file ownership, `:Z` handles SELinux labels if enabled):
+```bash
+podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness
+```
+
+To run a one-shot task:
 
 ```bash
+# Docker
 docker run -it --rm -v "$PWD:/workspace" rsi-harness --task "Create 4 different C++ class programs as .cpp files in this folder."
+
+# Podman
+podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness --task "Create 4 different C++ class programs as .cpp files in this folder."
 ```
 
 ---
