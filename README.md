@@ -1,6 +1,7 @@
-# RSI Harness
+# RSI
 
-Local coding agent harness powered by [rasbt/mini-coding-agent](https://github.com/rasbt/mini-coding-agent) and the standalone `alpaca` Linux Go binary — **zero C++ compilation and zero Python dependencies**.
+>[!IMPORTANT]
+>This is a hobby project and that's why everything is well documented in my mind but not in the readme.
 
 ---
 
