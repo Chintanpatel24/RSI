@@ -53,6 +53,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Number of CPU threads for llama.cpp.",
     )
+    parser.add_argument(
+        "--native-tools",
+        action="store_true",
+        help="Use OpenAI-style tool_calls schema (off by default for small 0.5B GGUF models).",
+    )
     return parser
 
 
@@ -67,7 +72,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    backend = LlamaCppGGUFBackend(model_path, n_ctx=args.ctx, n_threads=args.threads)
+    backend = LlamaCppGGUFBackend(
+        model_path,
+        n_ctx=args.ctx,
+        n_threads=args.threads,
+        native_tools=args.native_tools,
+    )
 
     if args.task:
         def _cli_event(ev: AgentEvent) -> None:

@@ -102,8 +102,8 @@ cd ..
 
 ## Using the TUI
 
-- **Left pane**: live file tree of `<folder-name>/` (`Ctrl+R` to refresh, `Ctrl+C` to quit).
-- **Right pane**: chat and tool log (`-> tool:` and `<- result:`) with the prompt box at the bottom.
+- Full-width chat and tool log (`> You:`, `[tool]`, `[ok]`, `Model:`) with a live loading spinner and timer while the model is thinking or generating.
+- Keybindings: `Ctrl+L` to clear the log, `Ctrl+C` to quit.
 
 Example prompt:
 ```text

@@ -10,26 +10,29 @@ from .model import ModelBackend
 from .sandbox import SandboxFS
 from .tools import TOOLS_SCHEMA, ToolCall, execute_tool, parse_tool_calls
 
-SYSTEM_PROMPT = """You are a sandboxed coding assistant running inside a local workspace folder.
-You can ONLY inspect and modify files inside this sandbox using your file tools:
-- list_dir(path=".")
-- read_file(path, start_line=None, end_line=None)
-- write_file(path, content)
-- edit_file(path, old_text, new_text)
-- delete_file(path)
+SYSTEM_PROMPT = """You are a helpful coding assistant inside a sandboxed folder.
+For normal questions or greetings (like "hi"), reply directly in plain text.
+
+When the user asks to inspect, create, edit, or delete files, use these tools by outputting one <tool_call> tag per action:
+- list_dir: {"name": "list_dir", "arguments": {"path": "."}}
+- read_file: {"name": "read_file", "arguments": {"path": "file.txt"}}
+- write_file: {"name": "write_file", "arguments": {"path": "hello.cpp", "content": "class Hello {};"}}
+- edit_file: {"name": "edit_file", "arguments": {"path": "hello.cpp", "old_text": "old", "new_text": "new"}}
+- delete_file: {"name": "delete_file", "arguments": {"path": "old.txt"}}
+
+Example:
+<tool_call>{"name": "write_file", "arguments": {"path": "a.cpp", "content": "class A {};"}}</tool_call>
 
 Rules:
-1. You cannot execute code or shell commands, and you cannot access anything outside the sandbox.
-2. Always use relative paths (e.g. "hello.cpp", "src/main.cpp").
-3. If your model format does not emit native tool calls, output one or more tool calls as:
-<tool_call>{"name": "write_file", "arguments": {"path": "example.txt", "content": "..."}}</tool_call>
-4. After completing the requested file changes, briefly summarize what you created or edited.
+1. Only use relative paths inside the current folder.
+2. You cannot run code or shell commands.
+3. After tool results come back, summarize briefly in plain text.
 """
 
 
 @dataclass(frozen=True)
 class AgentEvent:
-    kind: str  # "tool_call" | "tool_result" | "assistant" | "max_turns"
+    kind: str  # "thinking" | "token" | "tool_call" | "tool_result" | "assistant" | "max_turns"
     text: str
     mutated_files: bool = False
 
@@ -60,12 +63,19 @@ class HarnessAgent:
         self.messages.append({"role": "user", "content": user_prompt})
 
         for _ in range(self.max_turns):
-            assistant_msg = self.backend.chat(self.messages, TOOLS_SCHEMA)
+            self._emit(AgentEvent(kind="thinking", text="Thinking..."))
+            assistant_msg = self.backend.chat(
+                self.messages,
+                TOOLS_SCHEMA,
+                on_token=lambda tok: self._emit(AgentEvent(kind="token", text=tok)),
+            )
             self.messages.append(assistant_msg)
 
             calls: list[ToolCall] = parse_tool_calls(assistant_msg)
             if not calls:
                 text = (assistant_msg.get("content") or "").strip()
+                if not text:
+                    text = "(no response from model)"
                 self._emit(AgentEvent(kind="assistant", text=text))
                 return text
 
