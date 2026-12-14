@@ -10,7 +10,7 @@ from rsi_harness.tui import RSIHarnessApp
 def test_tui_submits_prompt_and_renders_reply(tmp_path: Path) -> None:
     fs = SandboxFS(tmp_path)
     backend = MockBackend(
-        responses=[{"role": "assistant", "content": "Hello! How can I help?"}],
+        responses=["Hello! How can I help?"],
         model_name="qwen2.5-coder-0.5b-instruct-q4_0.gguf",
     )
     agent = HarnessAgent(backend, fs)
