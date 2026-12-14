@@ -3,10 +3,6 @@
 
 # RSI
 
-Phase 1 gives a local `.gguf` model an isolated file sandbox and a Terminal User Interface (TUI) so it can read, create, edit, and delete files strictly inside the folder where you open it, without running code or seeing anything outside that folder.
-
-See [rsi.md](rsi.md) for the full design spec and Phase 2 roadmap (weight editing and evaluation loops).
-
 ---
 
 ## Folder Layout
