@@ -1,16 +1,14 @@
 # RSI Harness
 
-Self-managed GGUF sandboxed agent harness for Recursive Self-Improvement (RSI) on Linux.
+Self-managed GGUF sandboxed agent harness on Linux.
 
-Phase 1 gives a local `.gguf` model an isolated file sandbox and a Terminal User Interface (TUI) so it can read, create, edit, and delete files strictly inside the folder where you open it, without running code or seeing anything outside that folder.
-
-See [rsi.md](rsi.md) for the full design spec and Phase 2 roadmap (weight editing and evaluation loops).
+Runs a local `.gguf` model inside an isolated file sandbox with a Terminal User Interface (TUI) so it can read, create, edit, and delete files strictly inside the folder where you open it, without running code or accessing anything outside that folder.
 
 ---
 
 ## Folder Layout
 
-You have one folder `<folder-name>` where you want to work. Inside `<folder-name>`, clone `RSI`, and manually create `RSI/model/` with **one** `.gguf` model file inside it:
+Inside your working folder `<folder-name>`, clone `RSI` and create `RSI/model/` with **one** `.gguf` model file inside it:
 
 ```text
 <folder-name>/
@@ -20,11 +18,11 @@ You have one folder `<folder-name>` where you want to work. Inside `<folder-name
 ```
 
 - The AI works inside `<folder-name>/` and cannot see or touch anything outside `<folder-name>/`.
-- `RSI/model/` is hidden and protected from all AI file tools so the model cannot delete or corrupt its own `.gguf` file.
+- `RSI/model/` is hidden and protected from all AI file tools.
 
 ---
 
-## Quick Start with Docker or Podman (Recommended - No Local Setup)
+## Quick Start with Docker or Podman (Recommended)
 
 Build the container image once, then run it from any `<folder-name>/` without setting up Python or dependencies again.
 
@@ -103,16 +101,15 @@ cd ..
 
 ---
 
-## How the TUI Works
+## Using the TUI
 
 - **Left pane**: live file tree of `<folder-name>/` (`Ctrl+R` to refresh, `Ctrl+C` to quit).
 - **Right pane**: chat and tool log (`-> tool:` and `<- result:`) with the prompt box at the bottom.
 
-Example prompt to type in the TUI:
+Example prompt:
 ```text
 Create 4 different C++ class programs as .cpp files in this folder.
 ```
-The model will create the 4 `.cpp` files inside `<folder-name>/` and they will appear in the file tree, without executing them.
 
 ### One-Shot CLI Mode (Local)
 
@@ -130,18 +127,6 @@ The model will create the 4 `.cpp` files inside `<folder-name>/` and they will a
 | `--max-turns N` | `15` | Max tool-call steps per prompt. |
 | `--ctx N` | `4096` | Context window size for `llama.cpp`. |
 | `--threads N` | `None` | CPU thread count for `llama.cpp`. |
-
----
-
-## Available Sandbox Tools (Phase 1)
-
-- `list_dir(path=".")`
-- `read_file(path, start_line=None, end_line=None)`
-- `write_file(path, content)`
-- `edit_file(path, old_text, new_text)`
-- `delete_file(path)`
-
-Shell and code execution are disabled in Phase 1.
 
 ---
 
