@@ -39,25 +39,37 @@ def test_discover_gguf_model_falls_back_to_rsi_repo_model(tmp_path: Path) -> Non
     assert discover_gguf_model(workspace, repo_root=workspace / "RSI") == gguf.resolve()
 
 
-def test_agent_creates_multiple_cpp_files(tmp_path: Path) -> None:
+def test_direct_chat_and_slash_commands(tmp_path: Path) -> None:
     fs = SandboxFS(tmp_path)
     backend = MockBackend(
         responses=[
-            {
-                "role": "assistant",
-                "content": (
-                    '<tool_call>{"name": "write_file", "arguments": {"path": "class1.cpp", "content": "class A {};"}}</tool_call>\n'
-                    '<tool_call>{"name": "write_file", "arguments": {"path": "class2.cpp", "content": "class B {};"}}</tool_call>'
-                ),
-            },
-            {
-                "role": "assistant",
-                "content": "Created class1.cpp and class2.cpp.",
-            },
+            "I am Qwen, how can I help?",
+            "```cpp\nclass Car {};\n```",
+            "```cpp\nclass Car { public: int speed; };\n```",
         ]
     )
     agent = HarnessAgent(backend, fs)
-    reply = agent.run_turn("Create 2 cpp class files.")
-    assert "class1.cpp" in reply
-    assert fs.read_file("class1.cpp") == "class A {};"
-    assert fs.read_file("class2.cpp") == "class B {};"
+
+    # Normal chat goes straight to model
+    reply = agent.run_turn("which model are you?")
+    assert "Qwen" in reply
+
+    # /write generates and saves file (stripping markdown fences)
+    res = agent.run_turn("/write car.cpp create a Car class")
+    assert "Wrote" in res
+    assert fs.read_file("car.cpp") == "class Car {};\n"
+
+    # /ls lists files
+    assert agent.run_turn("/ls") == "car.cpp"
+
+    # /edit updates file
+    res = agent.run_turn("/edit car.cpp add int speed")
+    assert "Updated car.cpp" in res
+    assert "int speed;" in fs.read_file("car.cpp")
+
+    # /read reads file and adds it to chat context
+    assert "int speed;" in agent.run_turn("/read car.cpp")
+
+    # /rm deletes file
+    assert "Deleted car.cpp" in agent.run_turn("/rm car.cpp")
+    assert agent.run_turn("/ls") == "(empty directory)"

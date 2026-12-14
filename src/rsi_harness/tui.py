@@ -1,4 +1,4 @@
-"""Textual TUI for the RSI sandboxed harness (single-pane coding-agent layout)."""
+"""Textual TUI for the RSI sandboxed harness."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from .agent import AgentEvent, HarnessAgent
 
 
 class RSIHarnessApp(App[None]):
-    """Interactive coding-agent TUI with live loading state and tool log."""
+    """Minimal coding-agent TUI with live loading state and slash commands."""
 
     CSS = """
     Screen {
@@ -71,14 +71,14 @@ class RSIHarnessApp(App[None]):
         with Horizontal(id="status-bar"):
             yield LoadingIndicator(id="status-spinner")
             yield Static("", id="status-text")
-        yield Input(placeholder="Ask anything or give a file task...", id="prompt-input")
+        yield Input(placeholder="Chat with model, or use /ls, /read, /write, /edit, /rm, /help...", id="prompt-input")
         yield Footer()
 
     def on_mount(self) -> None:
         log = self.query_one("#chat-log", RichLog)
         log.write(f"[bold green]Model:[/bold green] {self.agent.backend.model_name}")
         log.write(f"[bold cyan]Sandbox:[/bold cyan] {self.agent.sandbox.root}")
-        log.write("[dim]Type a message or file task below and press Enter.[/dim]")
+        log.write("[dim]Chat directly, or use /ls, /read, /write, /edit, /rm, /help.[/dim]")
         self.set_interval(0.2, self._tick_status)
         self.query_one("#prompt-input", Input).focus()
 
@@ -112,6 +112,9 @@ class RSIHarnessApp(App[None]):
         prompt = event.value.strip()
         if not prompt or self._busy:
             return
+        if prompt.lower() in {"/exit", "/quit"}:
+            self.exit()
+            return
         self.query_one("#prompt-input", Input).value = ""
         log = self.query_one("#chat-log", RichLog)
         log.write(f"\n[bold yellow]> You:[/bold yellow] {prompt}")
@@ -126,16 +129,11 @@ class RSIHarnessApp(App[None]):
         elif event.kind == "token":
             self._status_label = "Generating"
             self._gen_chars += len(event.text)
-        elif event.kind == "tool_call":
-            self._status_label = f"Running {event.text.split('(')[0]}..."
-            log.write(f"  [dim][tool][/dim] [cyan]{event.text}[/cyan]")
-        elif event.kind == "tool_result":
-            preview = event.text if len(event.text) <= 300 else event.text[:297] + "..."
-            tag = "[green][ok][/green]" if not preview.startswith("Error:") else "[red][err][/red]"
-            log.write(f"  {tag} {preview}")
+        elif event.kind == "info":
+            log.write(f"[green]{event.text}[/green]")
         elif event.kind == "assistant":
             log.write(f"[bold magenta]Model:[/bold magenta] {event.text}")
-        elif event.kind == "max_turns":
+        elif event.kind == "error":
             log.write(f"[bold red]{event.text}[/bold red]")
 
     @work(thread=True)

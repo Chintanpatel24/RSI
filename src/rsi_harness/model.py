@@ -54,17 +54,16 @@ def discover_gguf_model(
 
 
 class ModelBackend(Protocol):
-    """Minimal chat completion interface for the harness agent."""
+    """Minimal chat completion interface."""
 
     model_name: str
 
     def chat(
         self,
         messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]],
         on_token: Callable[[str], None] | None = None,
-    ) -> dict[str, Any]:
-        """Return an assistant message dict with 'content' and optional 'tool_calls'."""
+    ) -> str:
+        """Return the assistant's text response."""
 
 
 class LlamaCppGGUFBackend:
@@ -78,7 +77,6 @@ class LlamaCppGGUFBackend:
         n_threads: int | None = None,
         temperature: float = 0.2,
         max_tokens: int = 1024,
-        native_tools: bool = False,
     ) -> None:
         try:
             from llama_cpp import Llama
@@ -91,7 +89,6 @@ class LlamaCppGGUFBackend:
         self.model_name = model_path.name
         self.temperature = temperature
         self.max_tokens = max_tokens
-        self.native_tools = native_tools
 
         kwargs: dict[str, Any] = {
             "model_path": str(model_path),
@@ -105,22 +102,8 @@ class LlamaCppGGUFBackend:
     def chat(
         self,
         messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]],
         on_token: Callable[[str], None] | None = None,
-    ) -> dict[str, Any]:
-        if self.native_tools:
-            try:
-                response = self._llm.create_chat_completion(
-                    messages=messages,
-                    tools=tools,
-                    tool_choice="auto",
-                    temperature=self.temperature,
-                    max_tokens=self.max_tokens,
-                )
-                return response["choices"][0]["message"]
-            except Exception:
-                pass
-
+    ) -> str:
         if on_token is not None:
             parts: list[str] = []
             stream = self._llm.create_chat_completion(
@@ -135,20 +118,20 @@ class LlamaCppGGUFBackend:
                 if text:
                     parts.append(text)
                     on_token(text)
-            return {"role": "assistant", "content": "".join(parts)}
+            return "".join(parts).strip()
 
         response = self._llm.create_chat_completion(
             messages=messages,
             temperature=self.temperature,
             max_tokens=self.max_tokens,
         )
-        return response["choices"][0]["message"]
+        return (response["choices"][0]["message"].get("content") or "").strip()
 
 
 class MockBackend:
     """Deterministic scripted backend for automated tests."""
 
-    def __init__(self, responses: list[dict[str, Any]], model_name: str = "mock.gguf") -> None:
+    def __init__(self, responses: list[str], model_name: str = "mock.gguf") -> None:
         self._responses = list(responses)
         self.model_name = model_name
         self.calls: list[list[dict[str, Any]]] = []
@@ -156,14 +139,10 @@ class MockBackend:
     def chat(
         self,
         messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]],
         on_token: Callable[[str], None] | None = None,
-    ) -> dict[str, Any]:
+    ) -> str:
         self.calls.append(list(messages))
-        if not self._responses:
-            msg = {"role": "assistant", "content": "Done."}
-        else:
-            msg = self._responses.pop(0)
-        if on_token is not None and msg.get("content"):
-            on_token(str(msg["content"]))
-        return msg
+        text = self._responses.pop(0) if self._responses else "Done."
+        if on_token is not None and text:
+            on_token(text)
+        return text

@@ -15,7 +15,7 @@ from .tui import RSIHarnessApp
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rsi-harness",
-        description="Self-managed GGUF sandboxed file-editing harness.",
+        description="Self-managed GGUF sandboxed chat and file harness.",
     )
     parser.add_argument(
         "--sandbox",
@@ -27,19 +27,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--model",
         type=Path,
         default=None,
-        help="Optional path to a .gguf model (defaults to the single .gguf in <sandbox>/model/).",
+        help="Optional path to a .gguf model (defaults to the single .gguf in RSI/model/).",
     )
     parser.add_argument(
         "--task",
         type=str,
         default=None,
-        help="Run a single task in CLI mode instead of launching the TUI.",
-    )
-    parser.add_argument(
-        "--max-turns",
-        type=int,
-        default=15,
-        help="Maximum tool-call iterations per prompt (default: 15).",
+        help="Run a single prompt or /command in CLI mode instead of launching the TUI.",
     )
     parser.add_argument(
         "--ctx",
@@ -52,11 +46,6 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Number of CPU threads for llama.cpp.",
-    )
-    parser.add_argument(
-        "--native-tools",
-        action="store_true",
-        help="Use OpenAI-style tool_calls schema (off by default for small 0.5B GGUF models).",
     )
     return parser
 
@@ -72,29 +61,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    backend = LlamaCppGGUFBackend(
-        model_path,
-        n_ctx=args.ctx,
-        n_threads=args.threads,
-        native_tools=args.native_tools,
-    )
+    backend = LlamaCppGGUFBackend(model_path, n_ctx=args.ctx, n_threads=args.threads)
 
     if args.task:
         def _cli_event(ev: AgentEvent) -> None:
-            if ev.kind == "tool_call":
-                print(f"[tool] {ev.text}")
-            elif ev.kind == "tool_result":
-                print(f"[result] {ev.text}")
-            elif ev.kind == "assistant":
-                print(f"\n{ev.text}")
-            elif ev.kind == "max_turns":
-                print(f"\n[warning] {ev.text}")
+            if ev.kind in {"info", "assistant", "error"}:
+                print(ev.text)
 
-        agent = HarnessAgent(backend, sandbox, max_turns=args.max_turns, on_event=_cli_event)
+        agent = HarnessAgent(backend, sandbox, on_event=_cli_event)
         agent.run_turn(args.task)
         return 0
 
-    agent = HarnessAgent(backend, sandbox, max_turns=args.max_turns)
+    agent = HarnessAgent(backend, sandbox)
     app = RSIHarnessApp(agent)
     app.run()
     return 0

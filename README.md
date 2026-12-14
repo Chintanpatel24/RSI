@@ -1,7 +1,8 @@
->[!IMPORTANT]
->This is a hobby project and that's why everything is well documented in my mind but not in the readme.
+# RSI Harness
 
-# RSI
+Self-managed GGUF sandboxed chat and file harness on Linux.
+
+Chat directly with your local `.gguf` model, and use simple slash commands (`/ls`, `/read`, `/write`, `/edit`, `/rm`) to create, read, and edit files strictly inside the folder where you open it.
 
 ---
 
@@ -16,8 +17,8 @@ Inside your working folder `<folder-name>`, clone `RSI` and create `RSI/model/` 
       your-model.gguf
 ```
 
-- The AI works inside `<folder-name>/` and cannot see or touch anything outside `<folder-name>/`.
-- `RSI/model/` is hidden and protected from all AI file tools.
+- The harness works inside `<folder-name>/` and cannot see or touch anything outside `<folder-name>/`.
+- `RSI/model/` is hidden and protected from all file commands.
 
 ---
 
@@ -63,16 +64,6 @@ With Podman (`--userns=keep-id` keeps your host file ownership, `:Z` handles SEL
 podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness
 ```
 
-To run a one-shot task:
-
-```bash
-# Docker
-docker run -it --rm -v "$PWD:/workspace" rsi-harness --task "Create 4 different C++ class programs as .cpp files in this folder."
-
-# Podman
-podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness --task "Create 4 different C++ class programs as .cpp files in this folder."
-```
-
 ---
 
 ## Alternative: Local Setup (Linux, without Docker)
@@ -100,30 +91,39 @@ cd ..
 
 ---
 
-## Using the TUI
+## Using the Harness
 
-- Full-width chat and tool log (`> You:`, `[tool]`, `[ok]`, `Model:`) with a live loading spinner and timer while the model is thinking or generating.
-- Keybindings: `Ctrl+L` to clear the log, `Ctrl+C` to quit.
+- **Normal chat**: Type anything (e.g. `hi`, `which model are you?`, `explain pointers in C++`) to chat directly with the model.
+- **File commands**:
+  - `/ls [dir]` - list files in the sandbox
+  - `/read <file>` - read a file and add its contents to the chat context
+  - `/write <file> <prompt>` - ask the model to generate `<file>` and save it
+  - `/edit <file> <prompt>` - ask the model to update `<file>` and save it
+  - `/rm <file>` - delete a file in the sandbox
+  - `/clear` - clear chat history
+  - `/help` - show commands
+  - `/exit` or `/quit` - exit (`Ctrl+L` clears screen, `Ctrl+C` quits)
 
-Example prompt:
+Example:
 ```text
-Create 4 different C++ class programs as .cpp files in this folder.
+/write car.cpp create a Car class in C++
+/read car.cpp
+/edit car.cpp add a brake() method
 ```
 
-### One-Shot CLI Mode (Local)
+### One-Shot CLI Mode
 
 ```bash
-./RSI/.venv/bin/rsi-harness --task "Create hello.cpp with a Hello class, then read it back."
+./RSI/.venv/bin/rsi-harness --task "/write hello.cpp create a Hello class in C++"
 ```
 
 ### CLI Options
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--sandbox DIR` | `.` (current folder) | Folder where the AI is jailed. |
+| `--sandbox DIR` | `.` (current folder) | Folder where the sandbox is jailed. |
 | `--model PATH` | `RSI/model/*.gguf` | Explicit `.gguf` file path (optional). |
-| `--task "..."` | `None` | Run one prompt in the terminal instead of the TUI. |
-| `--max-turns N` | `15` | Max tool-call steps per prompt. |
+| `--task "..."` | `None` | Run one prompt or `/command` without launching the TUI. |
 | `--ctx N` | `4096` | Context window size for `llama.cpp`. |
 | `--threads N` | `None` | CPU thread count for `llama.cpp`. |
 
