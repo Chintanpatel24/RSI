@@ -1,7 +1,7 @@
 # RSI
 
 >[!IMPORTANT]
->This is a hobby project and that's why everything is well documented in my mind but not in the readme.
+>This is a hobby project and that's why everything is well documented in my mind but not yet in the README.
 
 
 ## Folder Layout
