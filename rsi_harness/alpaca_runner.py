@@ -248,7 +248,10 @@ def main(argv: list[str] | None = None) -> int:
                 max_new_tokens=args.max_new_tokens,
             )
 
-        print(mca.build_welcome(agent, model=model_path.name, host="alpaca"))
+        print(
+            f"Ready (model: {model_path.name}, workspace: {workspace.cwd}, approval: {agent.approval_policy}). "
+            "Type /help or /exit."
+        )
 
         if args.prompt:
             prompt = " ".join(args.prompt).strip()
@@ -261,7 +264,36 @@ def main(argv: list[str] | None = None) -> int:
                     return 1
             return 0
 
-        return mca.repl(agent)
+        while True:
+            try:
+                user_input = input("\nrsi-harness> ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print("")
+                return 0
+
+            if not user_input:
+                continue
+            if user_input in {"/exit", "/quit"}:
+                return 0
+            if user_input == "/help":
+                print(mca.HELP_DETAILS)
+                continue
+            if user_input == "/memory":
+                print(agent.memory_text())
+                continue
+            if user_input == "/session":
+                print(agent.session_path)
+                continue
+            if user_input == "/reset":
+                agent.reset()
+                print("session reset")
+                continue
+
+            print()
+            try:
+                print(agent.ask(user_input))
+            except RuntimeError as exc:
+                print(str(exc), file=sys.stderr)
     finally:
         client.close()
 

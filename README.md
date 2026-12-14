@@ -3,7 +3,6 @@
 >[!IMPORTANT]
 >This is a hobby project and that's why everything is well documented in my mind but not in the readme.
 
----
 
 ## Folder Layout
 
@@ -19,7 +18,6 @@ Inside your working folder `<folder-name>`, put two folders:
     your-model.gguf
 ```
 
----
 
 ## Quick Start (Linux, No Compilation Needed)
 
@@ -53,7 +51,6 @@ cd ..
 ./RSI/.venv/bin/rsi-harness
 ```
 
----
 
 ## Docker or Podman (Optional)
 
@@ -75,7 +72,6 @@ docker run -it --rm -v "$PWD:/workspace" rsi-harness
 podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness
 ```
 
----
 
 ## CLI Options
 
@@ -96,7 +92,6 @@ One-shot prompt example:
 PYTHONPATH=./RSI python3 -m rsi_harness.alpaca_runner "Create 4 different C++ class programs as .cpp files."
 ```
 
----
 
 ## Multi-License
 
