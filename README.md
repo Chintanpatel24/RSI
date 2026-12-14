@@ -1,8 +1,7 @@
 # RSI Harness
 
-Self-managed GGUF sandboxed chat and file harness on Linux.
-
-Chat directly with your local `.gguf` model, and use simple slash commands (`/ls`, `/read`, `/write`, `/edit`, `/rm`) to create, read, and edit files strictly inside the folder where you open it.
+>[!IMPORTANT]
+>This is a hobby project and that's why everything is well documented in my mind but not in the readme.
 
 ---
 
