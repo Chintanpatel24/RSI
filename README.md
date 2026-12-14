@@ -1,85 +1,77 @@
 # RSI Harness
 
-Local GGUF coding agent harness powered by [rasbt/mini-coding-agent](https://github.com/rasbt/mini-coding-agent) and `llama-cpp-python` on Linux.
+Local coding agent harness powered by [rasbt/mini-coding-agent](https://github.com/rasbt/mini-coding-agent) and the standalone `alpaca` Linux Go binary — **zero C++ compilation and zero Python dependencies**.
 
 ---
 
 ## Folder Layout
 
-Inside your working folder `<folder-name>`, clone `RSI` and create `RSI/model/` with **one** `.gguf` model file inside it:
+Inside your working folder `<folder-name>`, put two folders:
+1. `RSI/` (this repo)
+2. `alpaca/` containing the `alpaca` Linux binary and **one** `.gguf` model file:
 
 ```text
 <folder-name>/
   RSI/
-    model/
-      your-model.gguf
+  alpaca/
+    alpaca
+    your-model.gguf
 ```
 
 ---
 
-## Quick Start with Docker or Podman (Recommended)
+## Quick Start (Linux, No Compilation Needed)
 
-1. Go into your folder and clone the repo:
+1. Go into your folder and clone `RSI`:
 
 ```bash
 cd <folder-name>
 git clone https://github.com/Chintanpatel24/RSI.git
 ```
 
-2. Create `RSI/model/` and put your single `.gguf` file inside it:
+2. Create `alpaca/` and place the `alpaca` Linux binary and your `.gguf` model inside it:
 
 ```bash
-mkdir -p RSI/model
-cp /path/to/your-model.gguf RSI/model/
+mkdir -p alpaca
+cp /path/to/alpaca alpaca/alpaca
+chmod +x alpaca/alpaca
+cp /path/to/your-model.gguf alpaca/
 ```
 
-3. Build the image (one-time):
+3. Run directly with Python (no `pip install` or `uv` required):
 
-With Docker:
 ```bash
-docker build -t rsi-harness ./RSI
+PYTHONPATH=./RSI python3 -m rsi_harness.alpaca_runner
 ```
 
-With Podman:
-```bash
-podman build -t rsi-harness ./RSI
-```
+Or install the `rsi-harness` command once into a venv:
 
-4. Run from `<folder-name>/`:
-
-With Docker:
 ```bash
-docker run -it --rm -v "$PWD:/workspace" rsi-harness
-```
-
-With Podman (`--userns=keep-id` keeps host file ownership, `:Z` handles SELinux labels if enabled):
-```bash
-podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness
+cd RSI && python3 -m venv .venv && .venv/bin/pip install --no-build-isolation -e .
+cd ..
+./RSI/.venv/bin/rsi-harness
 ```
 
 ---
 
-## Alternative: Local Setup (Linux, without Docker)
+## Docker or Podman (Optional)
 
-1. Go into `RSI/` and install into `.venv`:
+1. Build the lightweight image (takes a few seconds, no C++ compiler needed):
 
 ```bash
-cd <folder-name>/RSI
-uv venv
-uv pip install -e .
+docker build -t rsi-harness ./RSI
+# or with Podman:
+podman build -t rsi-harness ./RSI
 ```
 
-If `llama-cpp-python` takes too long to compile from source, install the prebuilt CPU wheel:
+2. Run from `<folder-name>/`:
 
 ```bash
-uv pip install "llama-cpp-python>=0.3.0" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
-```
+# Docker
+docker run -it --rm -v "$PWD:/workspace" rsi-harness
 
-2. Go back to `<folder-name>/` and launch:
-
-```bash
-cd ..
-./RSI/.venv/bin/rsi-harness
+# Podman
+podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness
 ```
 
 ---
@@ -89,22 +81,23 @@ cd ..
 | Flag | Default | Description |
 | --- | --- | --- |
 | `--cwd DIR` | `.` (current folder) | Workspace directory. |
-| `--model PATH` | `RSI/model/*.gguf` | Explicit `.gguf` file path (optional). |
+| `--alpaca PATH` | `alpaca/alpaca` | Explicit path to the `alpaca` binary. |
+| `--model PATH` | `alpaca/*.gguf` | Explicit `.gguf` file path (optional). |
 | `--approval` | `ask` | Tool approval policy (`ask`, `auto`, `never`). |
 | `--max-steps N` | `6` | Max tool/model steps per request. |
 | `--max-new-tokens N` | `512` | Max output tokens per step. |
-| `--ctx N` | `4096` | Context window size for `llama.cpp`. |
-| `--threads N` | `None` | CPU thread count for `llama.cpp`. |
+| `--ctx N` | `4096` | Context window size passed to `alpaca`. |
+| `--threads N` | `0` (auto) | CPU thread count passed to `alpaca`. |
 | `--resume ID` | `None` | Resume a saved session ID or `latest`. |
 
 One-shot prompt example:
 ```bash
-./RSI/.venv/bin/rsi-harness "Create 4 different C++ class programs as .cpp files."
+PYTHONPATH=./RSI python3 -m rsi_harness.alpaca_runner "Create 4 different C++ class programs as .cpp files."
 ```
 
 ---
 
 ## Multi-License
 
-- Repository wrapper, `rsi_harness/gguf_runner.py`, `Dockerfile`, and configuration: **BSD 3-Clause License** ([LICENSE](LICENSE)).
+- Repository wrapper, `rsi_harness/alpaca_runner.py`, `Dockerfile`, and configuration: **BSD 3-Clause License** ([LICENSE](LICENSE)).
 - `rsi_harness/mini_coding_agent.py`: **Apache License 2.0** from [rasbt/mini-coding-agent](https://github.com/rasbt/mini-coding-agent) ([rsi_harness/LICENSE](rsi_harness/LICENSE)).

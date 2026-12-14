@@ -4,8 +4,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    cmake \
     git \
     && rm -rf /var/lib/apt/lists/*
 
@@ -13,8 +11,7 @@ WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY rsi_harness ./rsi_harness
 
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir .
+RUN pip install --no-cache-dir --no-build-isolation .
 
 WORKDIR /workspace
 ENTRYPOINT ["rsi-harness"]
