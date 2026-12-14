@@ -1,8 +1,7 @@
-# RSI Harness
+>[!IMPORTANT]
+>This is a hobby project and that's why everything is well documented in my mind but not in the readme.
 
-Self-managed GGUF sandboxed agent harness on Linux.
-
-Runs a local `.gguf` model inside an isolated file sandbox with a Terminal User Interface (TUI) so it can read, create, edit, and delete files strictly inside the folder where you open it, without running code or accessing anything outside that folder.
+# RSI
 
 ---
 
