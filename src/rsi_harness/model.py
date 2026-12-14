@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 
 
 class ModelDiscoveryError(Exception):
@@ -62,6 +62,7 @@ class ModelBackend(Protocol):
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
+        on_token: Callable[[str], None] | None = None,
     ) -> dict[str, Any]:
         """Return an assistant message dict with 'content' and optional 'tool_calls'."""
 
@@ -75,6 +76,9 @@ class LlamaCppGGUFBackend:
         *,
         n_ctx: int = 4096,
         n_threads: int | None = None,
+        temperature: float = 0.2,
+        max_tokens: int = 1024,
+        native_tools: bool = False,
     ) -> None:
         try:
             from llama_cpp import Llama
@@ -85,6 +89,10 @@ class LlamaCppGGUFBackend:
 
         self.model_path = model_path
         self.model_name = model_path.name
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.native_tools = native_tools
+
         kwargs: dict[str, Any] = {
             "model_path": str(model_path),
             "n_ctx": n_ctx,
@@ -98,16 +106,42 @@ class LlamaCppGGUFBackend:
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
+        on_token: Callable[[str], None] | None = None,
     ) -> dict[str, Any]:
-        try:
-            response = self._llm.create_chat_completion(
+        if self.native_tools:
+            try:
+                response = self._llm.create_chat_completion(
+                    messages=messages,
+                    tools=tools,
+                    tool_choice="auto",
+                    temperature=self.temperature,
+                    max_tokens=self.max_tokens,
+                )
+                return response["choices"][0]["message"]
+            except Exception:
+                pass
+
+        if on_token is not None:
+            parts: list[str] = []
+            stream = self._llm.create_chat_completion(
                 messages=messages,
-                tools=tools,
-                tool_choice="auto",
+                temperature=self.temperature,
+                max_tokens=self.max_tokens,
+                stream=True,
             )
-        except Exception:
-            # Fallback for GGUF chat templates that do not support structured tools=
-            response = self._llm.create_chat_completion(messages=messages)
+            for chunk in stream:
+                delta = chunk["choices"][0].get("delta") or {}
+                text = delta.get("content")
+                if text:
+                    parts.append(text)
+                    on_token(text)
+            return {"role": "assistant", "content": "".join(parts)}
+
+        response = self._llm.create_chat_completion(
+            messages=messages,
+            temperature=self.temperature,
+            max_tokens=self.max_tokens,
+        )
         return response["choices"][0]["message"]
 
 
@@ -123,8 +157,13 @@ class MockBackend:
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
+        on_token: Callable[[str], None] | None = None,
     ) -> dict[str, Any]:
         self.calls.append(list(messages))
         if not self._responses:
-            return {"role": "assistant", "content": "Done."}
-        return self._responses.pop(0)
+            msg = {"role": "assistant", "content": "Done."}
+        else:
+            msg = self._responses.pop(0)
+        if on_token is not None and msg.get("content"):
+            on_token(str(msg["content"]))
+        return msg
