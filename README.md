@@ -1,6 +1,7 @@
 # RSI Harness
 
-Local GGUF coding agent harness powered by [rasbt/mini-coding-agent](https://github.com/rasbt/mini-coding-agent) and `llama-cpp-python` on Linux.
+>[!IMPORTANT]
+>This is a hobby project and that's why everything is well documented in my mind but not in the readme.
 
 ---
 
