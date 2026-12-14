@@ -4,22 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rsi-harness"
-version = "0.1.0"
-description = "Self-managed GGUF sandboxed agent harness for Recursive Self-Improvement (RSI)"
+version = "0.2.0"
+description = "Self-managed GGUF wrapper around mini-coding-agent"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "llama-cpp-python>=0.3.0",
-    "textual>=0.80.0",
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.0",
 ]
 
 [project.scripts]
-rsi-harness = "rsi_harness.cli:main"
+rsi-harness = "rsi_harness.gguf_runner:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["rsi_harness"]
