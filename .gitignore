@@ -7,5 +7,6 @@ build/
 .pytest_cache/
 .mini-coding-agent/
 *.gguf
+alpaca/
 model/
 sandbox/
