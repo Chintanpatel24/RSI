@@ -1,6 +1,7 @@
-# RSI Harness
+>[!IMPORTANT]
+>This is a hobby project and that's why everything is well documented in my mind but not in the readme.
 
-Self-managed GGUF sandboxed agent harness for Recursive Self-Improvement (RSI) on Linux.
+# RSI
 
 Phase 1 gives a local `.gguf` model an isolated file sandbox and a Terminal User Interface (TUI) so it can read, create, edit, and delete files strictly inside the folder where you open it, without running code or seeing anything outside that folder.
 
