@@ -92,6 +92,22 @@ TOOLS_SCHEMA: list[dict[str, Any]] = [
 
 _TOOL_CALL_TAG_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.DOTALL)
 _JSON_FENCE_RE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.DOTALL)
+_BARE_OBJ_RE = re.compile(r"(\{.*\})", re.DOTALL)
+_KNOWN_TOOLS = frozenset({"list_dir", "read_file", "write_file", "edit_file", "delete_file"})
+_UNQUOTED_KEY_RE = re.compile(r'([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:')
+
+
+def _parse_json_lenient(raw: str) -> dict[str, Any] | None:
+    try:
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        fixed = _UNQUOTED_KEY_RE.sub(r'\1"\2":', raw)
+        try:
+            parsed = json.loads(fixed)
+            return parsed if isinstance(parsed, dict) else None
+        except json.JSONDecodeError:
+            return None
 
 
 @dataclass(frozen=True)
@@ -142,16 +158,21 @@ def parse_tool_calls(message: dict[str, Any]) -> list[ToolCall]:
 
     for pattern in (_TOOL_CALL_TAG_RE, _JSON_FENCE_RE):
         for idx, match in enumerate(pattern.finditer(content)):
-            try:
-                parsed = json.loads(match.group(1))
-            except json.JSONDecodeError:
-                continue
-            if isinstance(parsed, dict):
+            parsed = _parse_json_lenient(match.group(1))
+            if parsed is not None:
                 coerced = _coerce_tool_call(parsed, idx)
-                if coerced is not None:
+                if coerced is not None and coerced.name in _KNOWN_TOOLS:
                     calls.append(coerced)
         if calls:
             return calls
+
+    bare_match = _BARE_OBJ_RE.search(content.strip())
+    if bare_match:
+        parsed = _parse_json_lenient(bare_match.group(1))
+        if parsed is not None:
+            coerced = _coerce_tool_call(parsed, 0)
+            if coerced is not None and coerced.name in _KNOWN_TOOLS:
+                return [coerced]
 
     return []
 

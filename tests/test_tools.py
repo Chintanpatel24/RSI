@@ -37,6 +37,17 @@ def test_parse_fallback_xml_tool_call() -> None:
     assert calls[0].arguments["path"] == "b.cpp"
 
 
+def test_parse_bare_unquoted_key_tool_call() -> None:
+    msg = {
+        "role": "assistant",
+        "content": '{name: "list_dir","arguments":{"path":"."}}',
+    }
+    calls = parse_tool_calls(msg)
+    assert len(calls) == 1
+    assert calls[0].name == "list_dir"
+    assert calls[0].arguments == {"path": "."}
+
+
 def test_execute_tool_returns_friendly_error_on_unknown(tmp_path: Path) -> None:
     fs = SandboxFS(tmp_path)
     res = execute_tool(fs, ToolCall(id="1", name="run_shell", arguments={"cmd": "ls"}))

@@ -10,23 +10,19 @@ from .model import ModelBackend
 from .sandbox import SandboxFS
 from .tools import TOOLS_SCHEMA, ToolCall, execute_tool, parse_tool_calls
 
-SYSTEM_PROMPT = """You are a helpful coding assistant inside a sandboxed folder.
-For normal questions or greetings (like "hi"), reply directly in plain text.
+SYSTEM_PROMPT = """You are a coding assistant in a local folder.
+IMPORTANT:
+- If the user greets you (e.g. "hi", "hello") or asks a general question, reply in normal plain text. Do NOT output JSON or call any tool.
+- ONLY call a tool when the user explicitly asks to list, read, create, edit, or delete files.
 
-When the user asks to inspect, create, edit, or delete files, use these tools by outputting one <tool_call> tag per action:
-- list_dir: {"name": "list_dir", "arguments": {"path": "."}}
-- read_file: {"name": "read_file", "arguments": {"path": "file.txt"}}
-- write_file: {"name": "write_file", "arguments": {"path": "hello.cpp", "content": "class Hello {};"}}
-- edit_file: {"name": "edit_file", "arguments": {"path": "hello.cpp", "old_text": "old", "new_text": "new"}}
-- delete_file: {"name": "delete_file", "arguments": {"path": "old.txt"}}
+Available tools (use valid JSON inside <tool_call>...</tool_call>):
+- list_dir: <tool_call>{"name": "list_dir", "arguments": {"path": "."}}</tool_call>
+- read_file: <tool_call>{"name": "read_file", "arguments": {"path": "file.txt"}}</tool_call>
+- write_file: <tool_call>{"name": "write_file", "arguments": {"path": "a.cpp", "content": "class A {};"}}</tool_call>
+- edit_file: <tool_call>{"name": "edit_file", "arguments": {"path": "a.cpp", "old_text": "old", "new_text": "new"}}</tool_call>
+- delete_file: <tool_call>{"name": "delete_file", "arguments": {"path": "old.txt"}}</tool_call>
 
-Example:
-<tool_call>{"name": "write_file", "arguments": {"path": "a.cpp", "content": "class A {};"}}</tool_call>
-
-Rules:
-1. Only use relative paths inside the current folder.
-2. You cannot run code or shell commands.
-3. After tool results come back, summarize briefly in plain text.
+Only use relative paths. You cannot run code or shell commands.
 """
 
 
