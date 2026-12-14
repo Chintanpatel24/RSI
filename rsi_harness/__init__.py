@@ -1,1 +1,1 @@
-"""RSI Harness wrapping rasbt/mini-coding-agent with local GGUF support."""
+"""RSI Harness wrapping rasbt/mini-coding-agent with the Alpaca Linux binary."""

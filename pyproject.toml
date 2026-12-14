@@ -4,16 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rsi-harness"
-version = "0.2.0"
-description = "Self-managed GGUF wrapper around mini-coding-agent"
+version = "0.3.0"
+description = "Coding agent harness powered by mini-coding-agent and the Alpaca Linux binary"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = [
-    "llama-cpp-python>=0.3.0",
-]
+dependencies = []
 
 [project.scripts]
-rsi-harness = "rsi_harness.gguf_runner:main"
+rsi-harness = "rsi_harness.alpaca_runner:main"
 
 [tool.setuptools]
 packages = ["rsi_harness"]
