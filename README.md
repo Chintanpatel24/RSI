@@ -1,8 +1,6 @@
 # RSI Harness
 
-Self-managed GGUF sandboxed chat and file harness on Linux.
-
-Chat directly with your local `.gguf` model, and use simple slash commands (`/ls`, `/read`, `/write`, `/edit`, `/rm`) to create, read, and edit files strictly inside the folder where you open it.
+Local GGUF coding agent harness powered by [rasbt/mini-coding-agent](https://github.com/rasbt/mini-coding-agent) and `llama-cpp-python` on Linux.
 
 ---
 
@@ -17,14 +15,9 @@ Inside your working folder `<folder-name>`, clone `RSI` and create `RSI/model/` 
       your-model.gguf
 ```
 
-- The harness works inside `<folder-name>/` and cannot see or touch anything outside `<folder-name>/`.
-- `RSI/model/` is hidden and protected from all file commands.
-
 ---
 
 ## Quick Start with Docker or Podman (Recommended)
-
-Build the container image once, then run it from any `<folder-name>/` without setting up Python or dependencies again.
 
 1. Go into your folder and clone the repo:
 
@@ -52,14 +45,14 @@ With Podman:
 podman build -t rsi-harness ./RSI
 ```
 
-4. Run the TUI from `<folder-name>/`:
+4. Run from `<folder-name>/`:
 
 With Docker:
 ```bash
 docker run -it --rm -v "$PWD:/workspace" rsi-harness
 ```
 
-With Podman (`--userns=keep-id` keeps your host file ownership, `:Z` handles SELinux labels if enabled):
+With Podman (`--userns=keep-id` keeps host file ownership, `:Z` handles SELinux labels if enabled):
 ```bash
 podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness
 ```
@@ -73,7 +66,7 @@ podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness
 ```bash
 cd <folder-name>/RSI
 uv venv
-uv pip install -e ".[dev]"
+uv pip install -e .
 ```
 
 If `llama-cpp-python` takes too long to compile from source, install the prebuilt CPU wheel:
@@ -82,7 +75,7 @@ If `llama-cpp-python` takes too long to compile from source, install the prebuil
 uv pip install "llama-cpp-python>=0.3.0" --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ```
 
-2. Go back to `<folder-name>/` and launch the TUI:
+2. Go back to `<folder-name>/` and launch:
 
 ```bash
 cd ..
@@ -91,48 +84,27 @@ cd ..
 
 ---
 
-## Using the Harness
-
-- **Normal chat**: Type anything (e.g. `hi`, `which model are you?`, `explain pointers in C++`) to chat directly with the model.
-- **File commands**:
-  - `/ls [dir]` - list files in the sandbox
-  - `/read <file>` - read a file and add its contents to the chat context
-  - `/write <file> <prompt>` - ask the model to generate `<file>` and save it
-  - `/edit <file> <prompt>` - ask the model to update `<file>` and save it
-  - `/rm <file>` - delete a file in the sandbox
-  - `/clear` - clear chat history
-  - `/help` - show commands
-  - `/exit` or `/quit` - exit (`Ctrl+L` clears screen, `Ctrl+C` quits)
-
-Example:
-```text
-/write car.cpp create a Car class in C++
-/read car.cpp
-/edit car.cpp add a brake() method
-```
-
-### One-Shot CLI Mode
-
-```bash
-./RSI/.venv/bin/rsi-harness --task "/write hello.cpp create a Hello class in C++"
-```
-
-### CLI Options
+## CLI Options
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--sandbox DIR` | `.` (current folder) | Folder where the sandbox is jailed. |
+| `--cwd DIR` | `.` (current folder) | Workspace directory. |
 | `--model PATH` | `RSI/model/*.gguf` | Explicit `.gguf` file path (optional). |
-| `--task "..."` | `None` | Run one prompt or `/command` without launching the TUI. |
+| `--approval` | `ask` | Tool approval policy (`ask`, `auto`, `never`). |
+| `--max-steps N` | `6` | Max tool/model steps per request. |
+| `--max-new-tokens N` | `512` | Max output tokens per step. |
 | `--ctx N` | `4096` | Context window size for `llama.cpp`. |
 | `--threads N` | `None` | CPU thread count for `llama.cpp`. |
+| `--resume ID` | `None` | Resume a saved session ID or `latest`. |
+
+One-shot prompt example:
+```bash
+./RSI/.venv/bin/rsi-harness "Create 4 different C++ class programs as .cpp files."
+```
 
 ---
 
-## Running Tests
+## Multi-License
 
-From inside `RSI/`:
-
-```bash
-.venv/bin/pytest -v
-```
+- Repository wrapper, `rsi_harness/gguf_runner.py`, `Dockerfile`, and configuration: **BSD 3-Clause License** ([LICENSE](LICENSE)).
+- `rsi_harness/mini_coding_agent.py`: **Apache License 2.0** from [rasbt/mini-coding-agent](https://github.com/rasbt/mini-coding-agent) ([rsi_harness/LICENSE](rsi_harness/LICENSE)).
