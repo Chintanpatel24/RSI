@@ -2,7 +2,6 @@
 
 Local coding agent harness powered by [rasbt/mini-coding-agent](https://github.com/rasbt/mini-coding-agent) and the standalone `alpaca` Linux Go binary — **zero C++ compilation and zero Python dependencies**.
 
----
 
 ## Folder Layout
 
@@ -18,7 +17,6 @@ Inside your working folder `<folder-name>`, put two folders:
     your-model.gguf
 ```
 
----
 
 ## Quick Start (Linux, No Compilation Needed)
 
@@ -52,7 +50,6 @@ cd ..
 ./RSI/.venv/bin/rsi-harness
 ```
 
----
 
 ## Docker or Podman (Optional)
 
@@ -74,7 +71,6 @@ docker run -it --rm -v "$PWD:/workspace" rsi-harness
 podman run -it --rm --userns=keep-id -v "$PWD:/workspace:Z" rsi-harness
 ```
 
----
 
 ## CLI Options
 
@@ -95,7 +91,6 @@ One-shot prompt example:
 PYTHONPATH=./RSI python3 -m rsi_harness.alpaca_runner "Create 4 different C++ class programs as .cpp files."
 ```
 
----
 
 ## Multi-License
 
