@@ -10,4 +10,5 @@
 - [gantry](https://github.com/Chintanpatel24/gantry) - Will make open source soon (type of harness)
 - [transducer](https://github.com/Chintanpatel24/transducer) - Will make open source soon (kind of Transformer)
 - [broom](https://github.com/Chintanpatel24/broom) - Will make open source soon (a base system for this all)
+- [Oloop](https://github.com/Chintanpatel24/Oloop) - Will make open source soon (kind of Autonomous system)
 - and soo on....
